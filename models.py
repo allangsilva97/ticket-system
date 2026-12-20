@@ -178,7 +178,7 @@ class TicketAttachment(Base):
     original_filename = Column(String(255), nullable=False)
     content_type = Column(String(100), nullable=True)
     file_size = Column(Integer, nullable=False)
-    file_path = Column(String(500), nullable=False)  # Relative path
+    file_path = Column(String(500), nullable=False)  # UPLOAD_DIR + filename, as it was at upload time
     uploaded_by_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime, default=utcnow)
 

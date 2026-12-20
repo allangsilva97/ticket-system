@@ -87,7 +87,9 @@ def get_tickets_by_date(
     db: Session = Depends(get_db),
 ):
     """Ticket creation trend for chart"""
-    since = utcnow() - timedelta(days=days)
+    # Start of the first day shown: with "now - days" the oldest bar only counted tickets created after
+    # the current time of day, so it was always lower than the real figure
+    since = utcnow().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days)
 
     results = _scoped_ticket_query(db, current_user).filter(Ticket.created_at >= since).with_entities(
         func.date(Ticket.created_at).label("date"),

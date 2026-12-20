@@ -41,7 +41,8 @@ def _recipients(users: Iterable[Optional[User]], exclude: Optional[User] = None)
 def _layout(title: str, body_html: str, ticket_id: Optional[int] = None) -> str:
     button = ""
     if ticket_id is not None:
-        link = html.escape(f"{settings.APP_URL.rstrip('/')}/#ticket-{ticket_id}")
+        # "/" is the login page; the ticket opens in the management panel (login sends you back to it)
+        link = html.escape(f"{settings.APP_URL.rstrip('/')}/painel#ticket-{ticket_id}")
         button = (f'<p style="text-align:center"><a href="{link}" style="display:inline-block;'
                   'padding:10px 20px;background:#6c5ce7;color:#fff;text-decoration:none;'
                   'border-radius:6px">Ver ticket</a></p>')
@@ -71,7 +72,9 @@ def send(email: Optional[Email]) -> bool:
         return True
 
     msg = EmailMessage()
-    msg["Subject"] = email.subject
+    # A ticket title may contain line breaks; a header with one raises ValueError, outside the try below,
+    # which would abort the caller (for the SLA monitor: the whole check, so the alerts repeat every cycle)
+    msg["Subject"] = " ".join(email.subject.split())
     msg["From"] = formataddr((settings.EMAIL_FROM_NAME, settings.EMAIL_FROM))
     msg["To"] = ", ".join(email.to)
     msg.set_content("Este e-mail requer um cliente com suporte a HTML.")

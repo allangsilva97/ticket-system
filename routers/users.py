@@ -93,9 +93,13 @@ def get_user_tickets(
         joinedload(Ticket.company), joinedload(Ticket.creator), joinedload(Ticket.assignee)
     ).filter(or_(Ticket.creator_id == user_id, Ticket.assignee_id == user_id))
 
-    # Clients must not see tickets of other companies through this endpoint
+    # Same visibility as GET /api/tickets/{id} (auth.can_view_ticket): clients only see their company's
+    # tickets, agents also see the ones assigned to them, nobody gets another company's tickets here
     if current_user.role == UserRole.CLIENT:
         query = query.filter(Ticket.company_id == current_user.company_id)
+    elif current_user.role == UserRole.AGENT:
+        query = query.filter(or_(Ticket.company_id == current_user.company_id,
+                                 Ticket.assignee_id == current_user.id))
 
     tickets = query.order_by(Ticket.created_at.desc()).limit(50).all()
     return [to_ticket_list(t) for t in tickets]

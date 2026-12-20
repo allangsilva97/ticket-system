@@ -26,7 +26,7 @@ from auth import (
 from services import audit_service as audit, email_service as mail
 from services.sla_service import FINAL_STATUSES, calculate_sla_due, is_overdue, reset_notifications, sla_status
 
-from routers.audit import audit_entry_to_dict  # noqa: E402
+from routers.audit import audit_entry_to_dict
 from utils import LIKE_ESCAPE, like_contains
 
 router = APIRouter(prefix="/api/tickets", tags=["Tickets"])

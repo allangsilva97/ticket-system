@@ -297,12 +297,10 @@ class SearchAndStyleTests(ApiTestCase):
         companies = self.client.get("/api/companies", params={"search": "%"}, headers=self.admin).json()
         self.assertEqual(companies["total"], 0)
 
-    def test_admin_panel_login_card_is_hidden_by_default(self):
-        css = self.client.get("/static/style.css").text
-        # #login-screen must not force display:flex, or it shows up above the panel on /painel
-        rule = next(line for line in css.splitlines() if line.startswith("#login-screen {"))
-        self.assertNotIn("display", rule)
-        self.assertIn("#login-screen.screen.active { display: flex; }", css)
+    def test_admin_panel_has_no_embedded_login_card(self):
+        # Signing in lives on "/" and the panel redirects there; an in-panel card could never be shown
+        for url in ("/painel", "/static/app.js", "/static/style.css"):
+            self.assertNotIn("login-screen", self.client.get(url).text, url)
 
 
 class StaffOverviewTests(ApiTestCase):

@@ -26,8 +26,12 @@ const Portal = (() => {
         localStorage.setItem('user', JSON.stringify(u));
     }
 
-    function logout() {
+    function clearSession() {
         try { localStorage.removeItem('token'); localStorage.removeItem('user'); } catch { /* ignore */ }
+    }
+
+    function logout() {
+        clearSession();
         location.href = '/';
     }
 
@@ -40,9 +44,15 @@ const Portal = (() => {
         return u ? '/dashboard' : '/';
     }
 
-    // Only same-site relative paths, so ?next= can't redirect to another site
+    // Only same-site paths, so ?next= can't redirect to another site. The value is resolved the way the
+    // browser will do it: "/\evil.com" and "/<tab>/evil.com" both end up as "//evil.com", which a
+    // startsWith('//') check does not catch.
     function safeNext(next) {
-        return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+        if (!next || !next.startsWith('/')) return null;
+        try {
+            const url = new URL(next, location.origin);
+            return url.origin === location.origin ? url.pathname + url.search + url.hash : null;
+        } catch { return null; }
     }
 
     async function api(endpoint, options = {}) {
@@ -62,6 +72,9 @@ const Portal = (() => {
         if (res.ok) return data;
 
         if (res.status === 401 && !options.public) {
+            // The stored session is no longer valid (expired token). Keeping it made the login page send
+            // the user straight back here: an endless redirect loop until the storage was cleared by hand.
+            clearSession();
             goToLogin();
             throw new Error('Sua sessão expirou. Entre novamente.');
         }
@@ -74,7 +87,17 @@ const Portal = (() => {
     // Returns the fresh user from /auth/me.
     async function requireAuth(roles) {
         if (!token()) { goToLogin(); return new Promise(() => {}); }
-        const me = await api('/auth/me');
+        let me;
+        try {
+            me = await api('/auth/me');
+        } catch (err) {
+            // 400 from /auth/me is "Inactive user": the account was deactivated while this browser still held a
+            // valid token. Left alone, the page stayed half loaded, without even a "Sair" button.
+            if (err.status !== 400) throw err;
+            clearSession();
+            goToLogin();
+            return new Promise(() => {});
+        }
         localStorage.setItem('user', JSON.stringify(me));
         if (roles && !roles.includes(me.role)) {
             location.href = homeFor(me);

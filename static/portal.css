@@ -261,7 +261,8 @@ table.list tr:last-child td { border-bottom: none; }
 .late { color: var(--danger); font-weight: 600; }
 
 @media (max-width: 900px) {
-    .dash-grid { grid-template-columns: 1fr; }
+    /* minmax(0, ...) because a plain 1fr cannot shrink below the trend chart's width: the page scrolled sideways */
+    .dash-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
     .hbar { grid-template-columns: 105px 1fr 36px; gap: 0.5rem; }

@@ -1,5 +1,5 @@
 import email_validator
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
 
 # email-validator rejects special-use domains such as ".local" by default, but
 # intranet / Active Directory addresses (and the default admin@ticketsystem.local)
@@ -10,6 +10,22 @@ if "local" in email_validator.SPECIAL_USE_DOMAIN_NAMES:
 from typing import Optional, List, Any, Literal
 from datetime import datetime
 from models import UserRole, TicketStatus, TicketPriority, TicketCategory
+
+
+def _reject_null(value):
+    """In the update schemas "field omitted" means "keep the value". An explicit null on a field whose
+    column is NOT NULL (or whose readers assume a value) must not reach the database: it either failed
+    with a 400/500 or, for nullable columns, stored a NULL that made every later read of the row fail."""
+    if value is None:
+        raise ValueError("must not be null")
+    return value
+
+
+def _reject_nul(value: str) -> str:
+    # passlib/bcrypt refuse NUL bytes, which would otherwise surface as a 500 when hashing
+    if "\x00" in value:
+        raise ValueError("must not contain NUL characters")
+    return value
 
 # ============ USER SCHEMAS ============
 
@@ -23,13 +39,17 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str = Field(..., min_length=8, max_length=100)
 
+    _no_nul_password = field_validator("password")(_reject_nul)
+
 class UserUpdate(BaseModel):
     email: Optional[EmailStr] = None
     full_name: Optional[str] = None
     role: Optional[UserRole] = None
     language: Optional[Literal["en", "pt-BR", "es"]] = None
-    company_id: Optional[int] = None
+    company_id: Optional[int] = None  # null is valid: removes the user from the company
     is_active: Optional[bool] = None
+
+    _no_null = field_validator("email", "full_name", "role", "language", "is_active", mode="before")(_reject_null)
 
 class UserSelfUpdate(BaseModel):
     """Fields a user may change on their own profile (no role/company/is_active escalation)."""
@@ -37,9 +57,13 @@ class UserSelfUpdate(BaseModel):
     full_name: Optional[str] = Field(None, min_length=1, max_length=255)
     language: Optional[Literal["en", "pt-BR", "es"]] = None
 
+    _no_null = field_validator("email", "full_name", "language", mode="before")(_reject_null)
+
 class UserPasswordUpdate(BaseModel):
     current_password: str
     new_password: str = Field(..., min_length=8, max_length=100)
+
+    _no_nul_password = field_validator("new_password")(_reject_nul)
 
 class User(UserBase):
     email: str  # do not re-validate stored emails on output
@@ -51,10 +75,6 @@ class User(UserBase):
     company: Optional["Company"] = None
 
     model_config = ConfigDict(from_attributes=True)
-
-class UserLogin(BaseModel):
-    email: EmailStr
-    password: str
 
 class Token(BaseModel):
     access_token: str
@@ -86,6 +106,8 @@ class CompanyUpdate(BaseModel):
     timezone: Optional[str] = None
     sla_hours: Optional[int] = Field(None, ge=1, le=720)
     is_active: Optional[bool] = None
+
+    _no_null = field_validator("name", "sla_hours", "is_active", mode="before")(_reject_null)
 
 class Company(CompanyBase):
     email: Optional[str] = None
@@ -131,7 +153,9 @@ class TicketUpdate(BaseModel):
     status: Optional[TicketStatus] = None
     priority: Optional[TicketPriority] = None
     category: Optional[TicketCategory] = None
-    assignee_id: Optional[int] = None
+    assignee_id: Optional[int] = None  # null is valid: unassigns the ticket
+
+    _no_null = field_validator("title", "priority", "category", mode="before")(_reject_null)
 
 class TicketStatusUpdate(BaseModel):
     status: TicketStatus
@@ -192,6 +216,8 @@ class CommentUpdate(BaseModel):
     content: Optional[str] = Field(None, min_length=1)
     is_internal: Optional[bool] = None
 
+    _no_null = field_validator("content", "is_internal", mode="before")(_reject_null)
+
 class Comment(CommentBase):
     id: int
     ticket_id: int
@@ -245,22 +271,6 @@ class PaginatedResponse(BaseModel):
     page: int
     page_size: int
     total_pages: int
-
-# ============ FILTER SCHEMAS ============
-
-class TicketFilters(BaseModel):
-    status: Optional[TicketStatus] = None
-    priority: Optional[TicketPriority] = None
-    category: Optional[TicketCategory] = None
-    company_id: Optional[int] = None
-    assignee_id: Optional[int] = None
-    creator_id: Optional[int] = None
-    search: Optional[str] = None
-    date_from: Optional[datetime] = None
-    date_to: Optional[datetime] = None
-    overdue_only: bool = False
-    page: int = 1
-    page_size: int = 20
 
 # Forward references
 User.model_rebuild()

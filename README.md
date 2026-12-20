@@ -1,8 +1,8 @@
 # 🎫 Ticket System
 
 [![CI](https://github.com/allangsilva97/ticket-system/actions/workflows/ci.yml/badge.svg)](https://github.com/allangsilva97/ticket-system/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 Sistema de **tickets de suporte multiempresa** com API REST em **FastAPI** e frontend em JavaScript puro.
@@ -29,17 +29,17 @@ notificações por e-mail.
 
 ## 🧱 Stack
 
-- **Backend:** Python 3.10+, FastAPI, SQLAlchemy 2, Pydantic 2, PyJWT, passlib/bcrypt
+- **Backend:** Python 3.11+, FastAPI, SQLAlchemy 2, Pydantic 2, PyJWT, passlib/bcrypt
 - **Banco:** SQLite (padrão) — compatível com PostgreSQL/MySQL via `DATABASE_URL`
 - **Frontend:** HTML + CSS + JavaScript puro, Chart.js
-- **Qualidade:** pytest (31 testes), ruff, GitHub Actions
+- **Qualidade:** pytest (77 testes), ruff, GitHub Actions
 - **Deploy:** Docker / Docker Compose
 
 ## 🚀 Começando
 
 ### Pré-requisitos
 
-- Python **3.10 ou superior**
+- Python **3.11 ou superior**
 - Git
 - (Opcional) Docker
 
@@ -80,9 +80,10 @@ python create_admin.py admin@empresa.com SenhaForte123 "Administrador"
 uvicorn main:app --reload
 ```
 
-- Aplicação: http://localhost:8000
+- Aplicação: http://localhost:8000 (login em `/`, portal em `/dashboard`, painel de gestão em `/painel`)
 - Documentação interativa (Swagger): http://localhost:8000/docs
 - ReDoc: http://localhost:8000/redoc
+  (ligadas em desenvolvimento; em produção, na Vercel e no Render ficam desligadas, a menos que `ENABLE_DOCS=true`)
 
 > Sem `create_admin.py`, o **primeiro** usuário registrado em `POST /api/auth/register` vira admin.
 > Depois disso, apenas admins podem criar usuários.
@@ -136,7 +137,7 @@ Todas as opções ficam no `.env` (veja [`.env.example`](.env.example)). As prin
 ## 🧪 Testes e lint
 
 ```bash
-pytest                 # 31 testes, banco SQLite temporário
+pytest                 # 77 testes, banco SQLite temporário (os de JavaScript precisam do Node.js e são pulados sem ele)
 pytest --cov           # com cobertura
 ruff check .           # lint
 ```
@@ -151,9 +152,10 @@ ruff check .           # lint
 ├── schemas.py           # Schemas Pydantic de entrada/saída
 ├── auth.py              # JWT, hash de senha, dependências de permissão
 ├── create_admin.py      # Script para criar/redefinir um admin
-├── routers/             # Endpoints: auth, companies, tickets, users, dashboard, audit
+├── routers/             # Endpoints: auth, companies, tickets, users, dashboard, audit, public
 ├── services/            # audit_service, email_service, sla_service
-├── static/              # Frontend (index.html, app.js, style.css)
+├── static/              # Frontend: portal (login, dashboard, abrir-chamado, acompanhar, tecnico, perfil + portal.js/css)
+│                        #   e painel de gestão (index.html, app.js, style.css)
 ├── tests/               # Testes automatizados
 ├── docs/                # Documentação adicional
 └── .github/             # CI, templates de issue e PR
@@ -170,7 +172,7 @@ ruff check .           # lint
 
 - [ ] Migrações de banco com Alembic
 - [ ] Rate limit e fila compartilhados (Redis) para rodar com vários workers
-- [ ] Base de conhecimento e portal do cliente
+- [ ] Base de conhecimento
 - [ ] Webhooks e relatórios (PDF/Excel)
 - [ ] SSO (SAML/OIDC) e MFA
 

@@ -4,7 +4,7 @@ from datetime import timedelta
 from threading import Lock
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
@@ -199,8 +199,8 @@ def change_password(
 
 @router.get("/users", response_model=list[UserSchema])
 def list_users(
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0),  # a negative OFFSET/LIMIT is an error on PostgreSQL (and "no limit" on SQLite)
+    limit: int = Query(100, ge=1),
     current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):

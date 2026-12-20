@@ -2,6 +2,7 @@ from datetime import timedelta
 from typing import Optional
 import jwt
 from passlib.context import CryptContext
+from passlib.exc import PasswordValueError
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -20,7 +21,12 @@ oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_e
 # ============ PASSWORD UTILS ============
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except PasswordValueError:
+        # passlib refuses NUL bytes and passwords over 4096 characters; no stored hash can match those,
+        # so a login attempt with one is a wrong password, not a server error
+        return False
 
 def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
@@ -104,17 +110,6 @@ def require_admin(current_user: User = Depends(get_current_active_user)) -> User
 def require_agent_or_admin(current_user: User = Depends(get_current_active_user)) -> User:
     if current_user.role not in [UserRole.ADMIN, UserRole.AGENT]:
         raise HTTPException(status_code=403, detail="Agent or Admin access required")
-    return current_user
-
-def require_company_access(
-    company_id: int,
-    current_user: User = Depends(get_current_active_user)
-) -> User:
-    """Ensure user can access company (admin or same company)"""
-    if current_user.role == UserRole.ADMIN:
-        return current_user
-    if current_user.company_id != company_id:
-        raise HTTPException(status_code=403, detail="Access denied to this company")
     return current_user
 
 # ============ TICKET ACCESS CONTROL ============

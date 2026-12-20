@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard · Central de Chamados</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎫</text></svg>">
     <link rel="stylesheet" href="/static/portal.css">
 </head>
 <body>
@@ -97,10 +98,16 @@
         tiles.push(['/painel', '🗂️', 'Gestão', admin ? 'Todos os tickets, empresas e usuários' : 'Todos os tickets e usuários da empresa']);
     }
     tiles.push(['/perfil', '👤', 'Meu perfil', 'Seus dados, senha e histórico']);
-    if (admin) tiles.push(['/docs', '📚', 'API', 'Documentação interativa da API']);
-    $('menu').innerHTML = tiles.map(([href, ico, title, desc, cls]) =>
+    const tileHtml = ([href, ico, title, desc, cls]) =>
         `<a class="menu-tile ${cls || ''}" href="${href}"><span class="ico" aria-hidden="true">${ico}</span>
-         <strong>${title}</strong><span>${desc}</span></a>`).join('');
+         <strong>${title}</strong><span>${desc}</span></a>`;
+    $('menu').innerHTML = tiles.map(tileHtml).join('');
+    // /docs only exists when ENABLE_DOCS is on (off by default in production), so offer the tile only then
+    if (admin) {
+        fetch('/docs').then(r => {
+            if (r.ok) $('menu').insertAdjacentHTML('beforeend', tileHtml(['/docs', '📚', 'API', 'Documentação interativa da API']));
+        }).catch(() => { /* no docs, no tile */ });
+    }
 
     // ---------- Helpers ----------
     const kpi = (n, label, sub = '', cls = '') =>

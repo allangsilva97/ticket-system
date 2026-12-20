@@ -19,7 +19,8 @@ Navegador (static/*.js)  ──HTTP/JSON──►  FastAPI (main.py)
   `lifespan` da aplicação; o trabalho bloqueante (banco/SMTP) roda em thread.
 - E-mails disparados por requisições usam `BackgroundTasks`: a mensagem é montada enquanto a
   sessão do banco está aberta e enviada depois da resposta.
-- O frontend é servido em `/` e `/static`; anexos **não** são públicos.
+- O frontend é servido pela própria aplicação a partir de `/static`: `/` é o login, o portal fica em `/dashboard`,
+  `/abrir-chamado`, `/acompanhar`, `/tecnico` e `/perfil`, e o painel de gestão em `/painel`. Anexos **não** são públicos.
 
 ## Modelo de dados
 

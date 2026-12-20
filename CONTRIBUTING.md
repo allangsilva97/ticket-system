@@ -30,7 +30,7 @@ No VS Code, a tarefa **Setup: criar venv e instalar dependências** faz tudo iss
 
 ## Padrões de código
 
-- Python 3.10+, linha de até 120 caracteres, lint com **ruff** (`pyproject.toml`).
+- Python 3.11+, linha de até 120 caracteres, lint com **ruff** (`pyproject.toml`).
 - Toda regra de permissão nova precisa de teste (veja `tests/test_api.py`).
 - Toda alteração de dados feita por um endpoint deve gerar registro de auditoria
   (`services/audit_service.log`) na **mesma transação**.

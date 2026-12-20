@@ -1,7 +1,8 @@
 # Referência da API
 
 A documentação interativa completa (com schemas e "Try it out") fica em **`/docs`** (Swagger) e
-**`/redoc`** quando a aplicação está rodando. Este arquivo é um resumo.
+**`/redoc`**. Elas ficam ligadas em desenvolvimento e desligadas em produção, na Vercel e no Render
+(para ligar, `ENABLE_DOCS=true`). Este arquivo é um resumo.
 
 ## Autenticação
 
@@ -26,7 +27,7 @@ Legenda de acesso: 🌐 público · 👤 qualquer usuário logado · 🛠️ age
 | POST | `/login` | 🌐 | Retorna `access_token` e dados do usuário. Bloqueia após 5 falhas |
 | GET / PUT | `/me` | 👤 | Ver / editar o próprio perfil |
 | PUT | `/me/password` | 👤 | Trocar a própria senha |
-| GET | `/users` | 🔑 | Listar usuários |
+| GET | `/users` | 🔑 | Listar usuários (`skip` ≥ 0 e `limit` ≥ 1) |
 | GET / PUT / DELETE | `/users/{id}` | 🔑 | Ver / editar / excluir (sem histórico) usuário |
 
 ## Empresas — `/api/companies`
@@ -43,7 +44,7 @@ Legenda de acesso: 🌐 público · 👤 qualquer usuário logado · 🛠️ age
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | POST | `` | 👤 | Abrir ticket (cliente só na própria empresa) |
-| GET | `` | 👤 | Listar com filtros: `status`, `priority`, `category`, `company_id`, `assignee_id`, `creator_id`, `search`, `date_from`, `date_to`, `overdue_only`, `page`, `page_size` |
+| GET | `` | 👤 | Listar com filtros: `status`, `priority`, `category`, `company_id`, `assignee_id`, `creator_id`, `search`, `date_from`, `date_to`, `overdue_only`, `unassigned` (sem responsável), `open_only` (exclui fechados e cancelados), `page`, `page_size` |
 | GET | `/my-assigned` | 🛠️ | Últimos 10 tickets atribuídos a mim |
 | GET / PUT | `/{id}` | 👤 | Ver / editar (cliente não altera status, prioridade nem responsável) |
 | PUT | `/{id}/status` | 👤 | Mudar status (cliente: só reabrir ou cancelar o próprio) |
@@ -83,8 +84,8 @@ GET /api/tickets/42/sla
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | GET | `` | 🛠️ | Listar usuários visíveis |
-| GET | `/agents` | 👤 | Agentes/admins para o seletor de responsável |
-| GET | `/{id}/tickets` | 👤 | Tickets de um usuário |
+| GET | `/agents` | 🛠️ | Agentes/admins para o seletor de responsável |
+| GET | `/{id}/tickets` | 👤 | Tickets de um usuário (somente os que você pode abrir: o cliente vê os da sua empresa; o agente, os da sua empresa e os atribuídos a ele) |
 
 ## Dashboard — `/api/dashboard`
 
@@ -93,6 +94,13 @@ GET /api/tickets/42/sla
 | GET | `/stats` | 👤 | Totais por status/prioridade, atrasados, recentes |
 | GET | `/charts/tickets-by-date` | 👤 | Tendência de abertura (`days`) |
 | GET | `/charts/sla-compliance` | 👤 | % de tickets fechados dentro do prazo |
+| GET | `/overview` | 🛠️ | Visão da equipe: fila sem responsável, carga por técnico, volume por empresa, tempo médio de 1ª resposta |
+
+## Acompanhamento público — `/api/public`
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/tickets/{code}` | 🌐 | Acompanha um chamado pelo código de 10 caracteres (aceita minúsculas, espaços e hífen). Só devolve o que o cliente pode ver: sem notas internas, e-mails, anexos nem auditoria |
 
 ## Auditoria — `/api/audit`
 

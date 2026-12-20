@@ -144,9 +144,15 @@ function tEnum(value) {
 let charts = {};
 
 // ============ UTILITY FUNCTIONS ============
+// The API sends naive UTC datetimes ("2026-12-20T02:51:00", no "Z"); new Date() would read them as local
+// time, shifting every date by the UTC offset and making the overdue check wrong by that many hours.
+function parseApiDate(dateStr) {
+    return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(dateStr) ? dateStr : dateStr + 'Z');
+}
+
 function formatDate(dateStr) {
     if (!dateStr) return '-';
-    const date = new Date(dateStr);
+    const date = parseApiDate(dateStr);
     return date.toLocaleDateString(currentLang === 'pt-BR' ? 'pt-BR' : currentLang === 'es' ? 'es-ES' : 'en-US', {
         year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
     });
@@ -154,7 +160,7 @@ function formatDate(dateStr) {
 
 function formatDateOnly(dateStr) {
     if (!dateStr) return '-';
-    const date = new Date(dateStr);
+    const date = parseApiDate(dateStr);
     return date.toLocaleDateString(currentLang === 'pt-BR' ? 'pt-BR' : currentLang === 'es' ? 'es-ES' : 'en-US');
 }
 
@@ -236,45 +242,11 @@ function isOverdue(ticket) {
     if (!ticket.sla_due_at) return false;
     const closedStatuses = ['closed', 'cancelled'];
     if (closedStatuses.includes(ticket.status)) return false;
-    return new Date(ticket.sla_due_at) < new Date();
+    return parseApiDate(ticket.sla_due_at) < new Date();
 }
 
 // ============ AUTH ============
-async function login(email, password) {
-    const formData = new URLSearchParams();
-    formData.append('username', email);
-    formData.append('password', password);
-
-    try {
-        const res = await fetch(`${API_BASE}/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: formData
-        });
-        const data = await res.json().catch(() => ({}));
-
-        if (!res.ok) throw new Error(res.status === 401 ? t('loginError') : (typeof data.detail === 'string' ? data.detail : t('loginError')));
-
-        accessToken = data.access_token;
-        currentUser = data.user;
-        localStorage.setItem('token', accessToken);
-        localStorage.setItem('user', JSON.stringify(currentUser));
-        if (currentUser.language && translations[currentUser.language]) {
-            currentLang = currentUser.language;
-            localStorage.setItem('language', currentLang);
-            document.getElementById('language-select').value = currentLang;
-        }
-
-        showMainApp();
-        return true;
-    } catch (err) {
-        const box = document.getElementById('login-error');
-        box.textContent = err.message === 'Failed to fetch' ? t('serverError') : err.message;
-        box.classList.remove('hidden');
-        return false;
-    }
-}
-
+// Signing in happens on the login page ("/"), which stores the same 'token' and 'user' keys used here.
 function logout() {
     accessToken = null;
     currentUser = null;
@@ -312,7 +284,6 @@ function showLoginScreen() {
 }
 
 function showMainApp() {
-    document.getElementById('login-screen').classList.remove('active');
     document.getElementById('main-app').classList.add('active');
     updateUIForRole();
     loadCompanies();
@@ -320,7 +291,7 @@ function showMainApp() {
     openTicketFromHash();
 }
 
-// Deep link used by notification e-mails: /#ticket-123 opens that ticket after login
+// Deep link used by notification e-mails: /painel#ticket-123 opens that ticket after login
 function openTicketFromHash() {
     const match = /^#ticket-(\d+)$/.exec(window.location.hash);
     if (!match) return;
@@ -1095,14 +1066,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const savedLang = localStorage.getItem('language') || 'en';
     document.getElementById('language-select').value = savedLang;
     setLanguage(savedLang);
-
-    // Login form
-    document.getElementById('login-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('login-email').value;
-        const password = document.getElementById('login-password').value;
-        await login(email, password);
-    });
 
     // Logout
     document.getElementById('logout-btn').addEventListener('click', logout);
